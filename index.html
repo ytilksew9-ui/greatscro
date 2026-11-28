@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Loan Restructuring Calculator</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    overflow: hidden; /* ስክሮል እንዳይኖር ያደርጋል */
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background-color: #dbeff3;
+    color: #0b2733;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 4px;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 440px;
+    height: 100%;
+    max-height: 100dvh;
+    background: #ffffff;
+    padding: 8px 10px;
+    border-radius: 10px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .header {
+    text-align: center;
+    margin-bottom: 2px;
+  }
+
+  .header h1 {
+    font-family: 'Georgia', serif;
+    font-size: clamp(14px, 4vw, 17px);
+    color: #1565c0;
+    font-style: italic;
+    font-weight: bold;
+  }
+
+  .subtitle {
+    font-size: 10px;
+    color: #0a6e88;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 2px;
+    font-weight: 800;
+  }
+
+  .field-row {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 4px;
+    width: 100%;
+    align-items: flex-end;
+  }
+
+  .field {
+    flex: 1;
+  }
+
+  label {
+    display: block;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #0b2733;
+    margin-bottom: 1px;
+    white-space: nowrap;
+  }
+
+  input.calc-input {
+    width: 100%;
+    padding: 4px 7px;
+    border: 1.5px solid #8fe0ee;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: bold;
+    font-family: monospace;
+    text-align: left;
+    outline: none;
+    background: #ffffff;
+    color: #0b2733;
+  }
+
+  input.calc-input:focus {
+    border-color: #159fbf;
+  }
+
+  .toggle {
+    display: flex;
+    gap: 4px;
+    width: 100%;
+  }
+
+  .toggle button {
+    flex: 1;
+    padding: 4px 2px;
+    border: 1.5px solid #8fe0ee;
+    border-radius: 6px;
+    background: #ffffff;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    color: #0b2733;
+    transition: all 0.2s;
+  }
+
+  .toggle button.active {
+    background: #4fce8a;
+    color: #ffffff;
+    border-color: #2e9e63;
+  }
+
+  .calc-btn {
+    width: 100%;
+    padding: 5px;
+    border: none;
+    border-radius: 6px;
+    background: #2e9e63;
+    color: #ffffff;
+    font-size: 12.5px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+
+  .calc-btn:active {
+    background: #237a4e;
+  }
+
+  .divider {
+    border: none;
+    border-top: 1.5px dashed #8fe0ee;
+    margin: 4px 0;
+  }
+
+  .results-section {
+    background: #f7fcfd;
+    border-radius: 7px;
+    padding: 4px 7px;
+    border: 1px solid #bce6ed;
+    width: 100%;
+  }
+
+  .result-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2.5px;
+    font-size: 11px;
+    width: 100%;
+  }
+
+  .result-row:last-child {
+    margin-bottom: 0;
+  }
+
+  .result-row span:first-child {
+    color: #0a6e88;
+    font-weight: 700;
+  }
+
+  .result-val {
+    font-family: monospace;
+    font-weight: 800;
+    font-size: 11.5px;
+    color: #0b2733;
+    background: #ffffff;
+    padding: 1px 6px;
+    border-radius: 4px;
+    border: 1px solid #d8e9e6;
+    min-width: 85px;
+    text-align: right;
+  }
+
+  .status-msg {
+    margin-top: 4px;
+    padding: 4px 6px;
+    border-radius: 6px;
+    font-size: 10.5px;
+    font-weight: 700;
+    text-align: center;
+    line-height: 1.25;
+  }
+
+  .msg-positive {
+    background: #e8f5e9;
+    color: #2e9e63;
+    border: 1px solid #c8e6c9;
+  }
+
+  .msg-negative {
+    background: #ffebee;
+    color: #d9634a;
+    border: 1px solid #ffcdd2;
+  }
+
+  .msg-neutral {
+    background: #e3f2fd;
+    color: #1565c0;
+    border: 1px solid #bbdefb;
+  }
+
+  .footer-contact {
+    text-align: center;
+    margin-top: 2px;
+    font-size: 9.5px;
+    color: #7b5804;
+    font-weight: 600;
+    line-height: 1.1;
+  }
+
+  /* Security Modal */
+  #authModal {
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(11, 39, 51, 0.95);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 9999;
+    padding: 16px;
+  }
+
+  .modal-content {
+    background: #ffffff;
+    width: 100%;
+    max-width: 350px;
+    padding: 18px;
+    border-radius: 12px;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+    text-align: center;
+  }
+
+  .modal-content h2 {
+    color: #1565c0;
+    font-size: 16px;
+    margin-bottom: 6px;
+  }
+
+  .modal-content p {
+    font-size: 12px;
+    color: #555;
+    margin-bottom: 10px;
+    line-height: 1.3;
+  }
+
+  .modal-content input {
+    width: 100%;
+    padding: 8px;
+    border: 2px solid #8fe0ee;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: bold;
+    text-align: center;
+    margin-bottom: 8px;
+    outline: none;
+  }
+
+  .modal-content button {
+    width: 100%;
+    padding: 8px;
+    background: #1565c0;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-weight: bold;
+    font-size: 14px;
+    cursor: pointer;
+  }
+
+  .modal-error {
+    color: #d9634a;
+    font-size: 11px;
+    font-weight: bold;
+    margin-top: 6px;
+    display: none;
+    line-height: 1.3;
+  }
+</style>
+</head>
+<body>
+
+<!-- የይለፍ ቃል ማረጋገጫ ሳጥን -->
+<div id="authModal">
+  <div class="modal-content">
+    <h2>የደህንነት ማረጋገጫ (Security Check)</h2>
+    <p>አፑን ለመጠቀም እባክዎ የይለፍ ቃሉን ያስገቡ:<br>አለዛም በ <strong>0988009541</strong> ይደውሉ</p>
+    <input type="password" id="activationInput" placeholder="የይለፍ ቃል እዚህ ይጻፉ..." autocomplete="off">
+    <button type="button" id="activateBtn">አረጋግጥ (Activate)</button>
+    <div id="modalError" class="modal-error">የገባው ቃል ልክ አይደለም!<br>የይለፍ ቃሉን ያስገባ አለዛም በ 0988009541 ይደውሉ</div>
+  </div>
+</div>
+
+<!-- ዋናው ካልኩሌተር -->
+<div class="container" id="mainAppContainer" style="display:none;">
+  <div class="header">
+    <h1>Loan Restructuring Calculator</h1>
+  </div>
+  
+  <!-- የመጀመሪያው ካልኩሌተር -->
+  <div>
+    <div class="subtitle">First Calculator</div>
+
+    <div class="field-row">
+      <div class="field">
+        <label for="outstandingLoan">Total outstanding loan</label>
+        <input type="text" id="outstandingLoan" class="calc-input" value="81,925.40" inputmode="decimal">
+      </div>
+      <div class="field">
+        <label for="cashInput">Cash paid by customer</label>
+        <input type="text" id="cashInput" class="calc-input" value="7,925.40" inputmode="decimal">
+      </div>
+    </div>
+
+    <div class="field-row" style="align-items: center;">
+      <div class="field">
+        <div class="toggle" id="maritalToggle1">
+          <button type="button" data-val="married" class="active">Married</button>
+          <button type="button" data-val="unmarried">Unmarried</button>
+        </div>
+      </div>
+      <div class="field">
+        <button type="button" class="calc-btn" id="calcBtn1">Calculate</button>
+      </div>
+    </div>
+
+    <div class="results-section">
+      <div class="result-row">
+        <span>Insurance</span>
+        <span class="result-val" id="resInsurance1">0.00</span>
+      </div>
+      <div class="result-row">
+        <span>Risk/contingency</span>
+        <span class="result-val" id="resRisk1">0.00</span>
+      </div>
+      <div class="result-row">
+        <span>Financing cost</span>
+        <span class="result-val" id="resFinancingCost">0.00</span>
+      </div>
+      <div class="result-row">
+        <span>Max loan</span>
+        <span class="result-val" id="resMaxLoan">0.00</span>
+      </div>
+    </div>
+  </div>
+
+  <hr class="divider">
+
+  <!-- ሁለተኛው ካልኩሌተር (Married/Unmarried ተወግዷል፣ ከላይኛው ይወስዳል) -->
+  <div>
+    <div class="subtitle">Second Calculator</div>
+
+    <div class="field-row">
+      <div class="field">
+        <label for="authorizedLoanInput">Authorized loan</label>
+        <input type="text" id="authorizedLoanInput" class="calc-input" value="76,000.00" inputmode="decimal">
+      </div>
+    </div>
+
+    <div class="results-section">
+      <div class="result-row">
+        <span>Insurance</span>
+        <span class="result-val" id="resInsurance2">0.00</span>
+      </div>
+      <div class="result-row">
+        <span>Emergency</span>
+        <span class="result-val" id="resEmergency">0.00</span>
+      </div>
+      <div class="result-row">
+        <span>Sum</span>
+        <span class="result-val" id="resSum">0.00</span>
+      </div>
+      <div class="result-row">
+        <span>Paid amount</span>
+        <span class="result-val" id="resPaidAmount">0.00</span>
+      </div>
+      <div class="result-row">
+        <span>Total</span>
+        <span class="result-val" id="resTotal">0.00</span>
+      </div>
+      <div class="result-row">
+        <span>Surplus or Deficit</span>
+        <span class="result-val" id="resSurplusDeficit">0.00</span>
+      </div>
+    </div>
+
+    <div id="statusMessage" class="status-msg" style="display:none;"></div>
+  </div>
+
+  <div class="footer-contact">
+    ytilksew9@gmail.com | 0988 009541
+  </div>
+</div>
+
+<script>
+  const AUTH_KEY = "tilksew_auth_expiry_v3";
+  const DEVICE_SIG_KEY = "tilksew_device_sig_v3";
+  const PASSWORD = "#Tilksew yitayew@123";
+  
+  const authModal = document.getElementById('authModal');
+  const mainAppContainer = document.getElementById('mainAppContainer');
+  const activationInput = document.getElementById('activationInput');
+  const activateBtn = document.getElementById('activateBtn');
+  const modalError = document.getElementById('modalError');
+
+  // ስልኩን ለይቶ ለማወቅ የሚያገለግል ፊርማ
+  function getDeviceSignature() {
+    let sig = localStorage.getItem(DEVICE_SIG_KEY);
+    if (!sig) {
+      sig = 'dev_' + Math.random().toString(36).substring(2) + '_' + Date.now().toString(36);
+      localStorage.setItem(DEVICE_SIG_KEY, sig);
+    }
+    return sig;
+  }
+
+  function checkSession() {
+    const expiryTime = localStorage.getItem(AUTH_KEY);
+    const savedSig = localStorage.getItem(DEVICE_SIG_KEY);
+    const currentSig = getDeviceSignature();
+
+    if (expiryTime && savedSig === currentSig && Date.now() < parseInt(expiryTime, 10)) {
+      authModal.style.display = 'none';
+      mainAppContainer.style.display = 'flex';
+      initCalculator();
+    } else {
+      authModal.style.display = 'flex';
+      mainAppContainer.style.display = 'none';
+    }
+  }
+
+  activateBtn.addEventListener('click', () => {
+    const val = activationInput.value.trim();
+    if (val === PASSWORD) {
+      const thirtyDaysMs = 30 * 24 * 60 * 60 * 1000;
+      const expiry = Date.now() + thirtyDaysMs;
+      
+      getDeviceSignature();
+      localStorage.setItem(AUTH_KEY, expiry.toString());
+      
+      modalError.style.display = 'none';
+      authModal.style.display = 'none';
+      mainAppContainer.style.display = 'flex';
+      initCalculator();
+    } else {
+      modalError.style.display = 'block';
+    }
+  });
+
+  checkSession();
+
+  function initCalculator() {
+    const outstandingLoanEl = document.getElementById('outstandingLoan');
+    const cashInputEl = document.getElementById('cashInput');
+    const calcBtn1 = document.getElementById('calcBtn1');
+    
+    const maritalBtns1 = document.querySelectorAll('#maritalToggle1 button');
+
+    const resInsurance1 = document.getElementById('resInsurance1');
+    const resRisk1 = document.getElementById('resRisk1');
+    const resFinancingCost = document.getElementById('resFinancingCost');
+    const resMaxLoan = document.getElementById('resMaxLoan');
+
+    const authorizedLoanInput = document.getElementById('authorizedLoanInput');
+    const resInsurance2 = document.getElementById('resInsurance2');
+    const resEmergency = document.getElementById('resEmergency');
+    const resSum = document.getElementById('resSum');
+    const resPaidAmount = document.getElementById('resPaidAmount');
+    const resTotal = document.getElementById('resTotal');
+    const resSurplusDeficit = document.getElementById('resSurplusDeficit');
+    const statusMessage = document.getElementById('statusMessage');
+
+    // ለሁለቱም ካልኩሌተሮች የሚያገለግል የጋብቻ ሁኔታ (ከመጀመሪያው የሚወሰድ)
+    let maritalStatus = 'married';
+
+    function parseFormattedNumber(val) {
+      if (!val) return 0;
+      const cleanStr = String(val).replace(/,/g, '');
+      return parseFloat(cleanStr) || 0;
+    }
+
+    function formatDisplayNumber(num, showParenthesesForNegative = false) {
+      let formatted = Math.abs(num).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      if (showParenthesesForNegative && num < 0) {
+        return `(${formatted})`;
+      }
+      return formatted;
+    }
+
+    function bindInputFormatting(inputElement) {
+      inputElement.addEventListener('focus', function() {
+        let raw = parseFormattedNumber(this.value);
+        this.value = raw === 0 ? '' : raw;
+      });
+
+      inputElement.addEventListener('blur', function() {
+        let raw = parseFormattedNumber(this.value);
+        this.value = raw.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      });
+    }
+
+    bindInputFormatting(outstandingLoanEl);
+    bindInputFormatting(cashInputEl);
+    bindInputFormatting(authorizedLoanInput);
+
+    // የመጀመሪያው ካልኩሌተር Married / Unmarried ሲቀየር ሁለቱንም ያሰላል
+    maritalBtns1.forEach(btn => {
+      btn.addEventListener('click', () => {
+        maritalBtns1.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        maritalStatus = btn.dataset.val;
+        calculateFirst();
+        calculateSecond();
+      });
+    });
+
+    function calculateFirst() {
+      const loanVal = parseFormattedNumber(outstandingLoanEl.value);
+      const cashVal = parseFormattedNumber(cashInputEl.value);
+
+      const insRate = maritalStatus === 'married' ? 0.0175 : 0.015;
+      const riskRate = 0.01;
+
+      const totalRate = insRate + riskRate;
+      const remaining = loanVal - cashVal;
+      const maxLoan = totalRate < 1 ? remaining / (1 - totalRate) : 0;
+      
+      const insuranceAmt = maxLoan * insRate;
+      const riskAmt = maxLoan * riskRate;
+      const financingCost = insuranceAmt + riskAmt;
+
+      resInsurance1.textContent = formatDisplayNumber(insuranceAmt);
+      resRisk1.textContent = formatDisplayNumber(riskAmt);
+      resFinancingCost.textContent = formatDisplayNumber(financingCost);
+      resMaxLoan.textContent = formatDisplayNumber(maxLoan);
+    }
+
+    function calculateSecond() {
+      const cashVal = parseFormattedNumber(cashInputEl.value);
+      const authLoanVal = parseFormattedNumber(authorizedLoanInput.value);
+      const originalLoanVal = parseFormattedNumber(outstandingLoanEl.value);
+
+      // ከመጀመሪያው ካልኩሌተር በተመረጠው (Married/Unmarried) መሰረት ኢንሹራንስ ይሰላል
+      const insuranceVal = maritalStatus === 'married' ? authLoanVal * 0.0175 : authLoanVal * 0.015;
+      const emergencyVal = authLoanVal * 0.01;
+      
+      // 1. Sum = Insurance + Emergency
+      const sumVal = insuranceVal + emergencyVal;
+      
+      // 2. Paid amount = Cash paid by customer - Sum
+      const paidAmountVal = cashVal - sumVal;
+      
+      // 3. Total = Authorized loan + Sum (Insurance + Emergency)
+      const totalVal = authLoanVal + sumVal;
+      
+      // 4. Surplus or Deficit
+      const diffVal = paidAmountVal + authLoanVal - originalLoanVal;
+
+      resInsurance2.textContent = formatDisplayNumber(insuranceVal);
+      resEmergency.textContent = formatDisplayNumber(emergencyVal);
+      resSum.textContent = formatDisplayNumber(sumVal);
+      resPaidAmount.textContent = formatDisplayNumber(paidAmountVal, true);
+      resPaidAmount.style.color = paidAmountVal < 0 ? '#d9634a' : '#0b2733';
+      resTotal.textContent = formatDisplayNumber(totalVal);
+
+      const absDiffFormatted = Math.abs(diffVal).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+      if (diffVal < 0) {
+        resSurplusDeficit.textContent = formatDisplayNumber(diffVal, true);
+        resSurplusDeficit.style.color = '#d9634a';
+        statusMessage.className = 'status-msg msg-negative';
+        statusMessage.textContent = `Please add ETB ${absDiffFormatted}. The current balance is not sufficient to complete the transaction.`;
+        statusMessage.style.display = 'block';
+      } else if (diffVal > 0) {
+        resSurplusDeficit.textContent = formatDisplayNumber(diffVal, false);
+        resSurplusDeficit.style.color = '#2e9e63';
+        statusMessage.className = 'status-msg msg-positive';
+        statusMessage.textContent = `Thank you. Since you have ETB ${absDiffFormatted} remaining, please save it in your savings account.`;
+        statusMessage.style.display = 'block';
+      } else {
+        resSurplusDeficit.textContent = formatDisplayNumber(0, false);
+        resSurplusDeficit.style.color = '#0b2733';
+        statusMessage.className = 'status-msg msg-neutral';
+        statusMessage.textContent = `Great. Your credit is restructured successfully.`;
+        statusMessage.style.display = 'block';
+      }
+    }
+
+    calcBtn1.addEventListener('click', () => {
+      calculateFirst();
+      calculateSecond();
+    });
+
+    authorizedLoanInput.addEventListener('input', calculateSecond);
+    outstandingLoanEl.addEventListener('input', () => {
+      calculateFirst();
+      calculateSecond();
+    });
+    cashInputEl.addEventListener('input', () => {
+      calculateFirst();
+      calculateSecond();
+    });
+
+    calculateFirst();
+    calculateSecond();
+  }
+</script>
+
+</body>
+</html>
