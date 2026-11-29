@@ -1,569 +1,1248 @@
 <!DOCTYPE html>
-<html lang="am">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Loan Restructuring Calculator</title>
-<!-- Telegram Mini App SDK -->
+<meta name="robots" content="noindex, nofollow">
+<title>Loan Capacity Calculator</title>
+<!-- Telegram Mini App SDK (Required to verify authentic Telegram environment) -->
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
+  /* Base styling with strict anti-copy & Telegram Mini App viewport lock */
   * {
     box-sizing: border-box;
     margin: 0;
     padding: 0;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
   }
 
-  html, body {
-    width: 100%;
-    height: 100%;
+  input, select {
+    -webkit-user-select: text;
+    -moz-user-select: text;
+    -ms-user-select: text;
+    user-select: text;
+  }
+
+  body {
+    background-color: #6B7E70;
+    color: #F1F5F9;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     height: 100dvh;
+    width: 100vw;
     overflow: hidden;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    background-color: #dbeff3;
-    color: #0b2733;
     display: flex;
-    justify-content: center;
     align-items: center;
-    padding: 4px;
+    justify-content: center;
+    padding: 8px;
+    touch-action: manipulation;
   }
 
-  .container {
-    width: 100%;
-    max-width: 440px;
-    height: 100%;
-    max-height: 100dvh;
-    background: #ffffff;
-    padding: 10px 14px;
-    border-radius: 12px;
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+  /* Security Access Denied Screen (Shown if opened outside Telegram) */
+  #accessDeniedScreen {
+    position: fixed;
+    inset: 0;
+    background: linear-gradient(145deg, #1E293B, #0F172A);
+    color: #F8FAFC;
     display: flex;
-    flex-direction: column;
-    justify-content: space-evenly;
-    gap: 5px;
-  }
-
-  /* ከቴሌግራም ውጭ ሲከፈት የሚታይ የመቆለፊያ ገጽ */
-  .security-lock {
-    display: none;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     text-align: center;
-    background: #ffffff;
     padding: 24px;
-    border-radius: 12px;
-    max-width: 380px;
-    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    z-index: 9999;
   }
 
-  .security-lock h2 {
-    color: #d32f2f;
-    margin-bottom: 10px;
-    font-size: 18px;
+  .lock-icon {
+    width: 64px;
+    height: 64px;
+    background: rgba(239, 68, 68, 0.15);
+    border: 2px solid #EF4444;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 16px;
+    color: #F87171;
   }
 
-  .security-lock p {
-    color: #333;
-    font-size: 14px;
+  #accessDeniedScreen h2 {
+    font-size: 20px;
+    font-weight: 800;
+    margin-bottom: 8px;
+    letter-spacing: 0.04em;
+    color: #FFFFFF;
+  }
+
+  #accessDeniedScreen p {
+    font-size: 13.5px;
+    color: #94A3B8;
+    max-width: 320px;
     line-height: 1.5;
   }
 
-  .header {
-    text-align: center;
-    margin-bottom: 2px;
+  /* Main Compact App Container (Hidden until Telegram verification succeeds) */
+  .app-container {
+    width: 100%;
+    max-width: 440px;
+    height: 100%;
+    max-height: 760px;
+    background-color: #7A8B7E;
+    border-radius: 16px;
+    padding: 12px 14px;
+    display: none; /* Activated via JS only inside Telegram */
+    flex-direction: column;
+    justify-content: space-between;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+    border: 1px solid rgba(255, 255, 255, 0.14);
   }
 
-  .header h1 {
-    font-family: 'Georgia', serif;
-    font-size: clamp(17px, 4.5vw, 20px);
-    color: #1565c0;
-    font-style: italic;
-    font-weight: bold;
+  .app-container.authorized {
+    display: flex;
   }
 
-  .subtitle {
-    font-size: 11.5px;
-    color: #0a6e88;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    margin-bottom: 4px;
+  /* Header */
+  .header-title {
+    font-size: 16px;
     font-weight: 800;
+    letter-spacing: 0.06em;
+    text-align: center;
+    color: #FFFFFF;
+    border-bottom: 1px solid #96A89A;
+    padding-bottom: 6px;
+    text-transform: uppercase;
   }
 
-  .field-row {
-    display: flex;
-    gap: 8px;
-    margin-bottom: 5px;
-    width: 100%;
-    align-items: flex-end;
-  }
-
-  .field {
-    flex: 1;
-  }
-
-  label {
-    display: block;
-    font-size: 11.5px;
+  /* Section Dividers */
+  .section-label {
+    font-size: 10px;
     font-weight: 700;
-    color: #0b2733;
-    margin-bottom: 2px;
-    white-space: nowrap;
-  }
-
-  input.calc-input {
-    width: 100%;
-    padding: 5px 8px;
-    border: 1.5px solid #8fe0ee;
-    border-radius: 6px;
-    font-size: 14px;
-    font-weight: bold;
-    font-family: monospace;
-    text-align: left;
-    outline: none;
-    background: #ffffff;
-    color: #0b2733;
-  }
-
-  input.calc-input:focus {
-    border-color: #159fbf;
-  }
-
-  .toggle {
-    display: flex;
-    gap: 5px;
-    width: 100%;
-  }
-
-  .toggle button {
-    flex: 1;
-    padding: 5px 4px;
-    border: 1.5px solid #8fe0ee;
-    border-radius: 6px;
-    background: #ffffff;
-    font-size: 12px;
-    font-weight: 700;
-    cursor: pointer;
-    color: #0b2733;
-    transition: all 0.2s;
-  }
-
-  .toggle button.active {
-    background: #4fce8a;
-    color: #ffffff;
-    border-color: #2e9e63;
-  }
-
-  .calc-btn {
-    width: 100%;
-    padding: 6px;
-    border: none;
-    border-radius: 6px;
-    background: #2e9e63;
-    color: #ffffff;
-    font-size: 13.5px;
-    font-weight: bold;
-    cursor: pointer;
-  }
-
-  .calc-btn:active {
-    background: #237a4e;
-  }
-
-  .divider {
-    border: none;
-    border-top: 1.5px dashed #8fe0ee;
-    margin: 2px 0;
-  }
-
-  .results-section {
-    background: #f7fcfd;
-    border-radius: 8px;
-    padding: 6px 10px;
-    border: 1px solid #bce6ed;
-    width: 100%;
-  }
-
-  .result-row {
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #D7E3D9;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 3.5px;
-    font-size: 12px;
+    gap: 6px;
+  }
+
+  .mode-badge {
+    background: rgba(15, 23, 42, 0.28);
+    padding: 2px 8px;
+    border-radius: 99px;
+    font-size: 9.5px;
+    color: #FFFFFF;
+    font-weight: 600;
+    text-transform: none;
+    letter-spacing: 0.02em;
+    transition: background-color 0.2s, color 0.2s;
+  }
+
+  .mode-badge.limit-ok {
+    background: #065F46;
+    color: #D1FAE5;
+  }
+
+  .mode-badge.limit-exceeded {
+    background: #991B1B;
+    color: #FEE2E2;
+  }
+
+  /* Top Borrower Type Radio Switch (Employee vs Others) */
+  .borrower-type-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    background: rgba(15, 23, 42, 0.18);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 10px;
+    padding: 6px 10px;
+  }
+
+  .borrower-radio {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #FFFFFF;
+    cursor: pointer;
+  }
+
+  .borrower-radio input[type="radio"] {
+    accent-color: #065F46;
+    width: 15px;
+    height: 15px;
+    cursor: pointer;
+  }
+
+  /* Dynamic Fields Container */
+  .fields-flow {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  /* Form Controls & Grids */
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .grid-3 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+    align-items: end;
+  }
+
+  label.field-label {
+    font-size: 11px;
+    color: #E2E8F0;
+    font-weight: 500;
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  input[type="number"],
+  input[type="text"],
+  select {
     width: 100%;
+    background-color: #F4F7F4;
+    color: #1E293B;
+    border: 1.5px solid transparent;
+    border-radius: 8px;
+    padding: 6px 9px;
+    font-size: 14px;
+    font-weight: 600;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.12);
+    transition: all 0.15s ease;
   }
 
-  .result-row:last-child {
-    margin-bottom: 0;
+  input::placeholder {
+    color: #94A3B8;
+    font-weight: 500;
   }
 
-  .result-row span:first-child {
-    color: #0a6e88;
+  input:focus,
+  select:focus {
+    outline: none;
+    border-color: #10B981;
+    box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.3);
+  }
+
+  input[readonly] {
+    background-color: #DCE5DE;
+    color: #334155;
+    cursor: default;
+  }
+
+  /* Radio Options Stack */
+  .radio-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    justify-content: center;
+    padding-left: 4px;
+  }
+
+  .radio-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+    color: #FFFFFF;
+    cursor: pointer;
+    font-weight: 500;
+  }
+
+  .radio-label input[type="radio"] {
+    accent-color: #065F46;
+    width: 14px;
+    height: 14px;
+    cursor: pointer;
+  }
+
+  /* Loan Capacity / Loan Amount Input */
+  .loan-box-wrapper {
+    position: relative;
+  }
+
+  #loan {
+    font-size: 17px;
+    font-weight: 800;
+    text-align: center;
+    padding: 8px 10px;
+    letter-spacing: 0.02em;
+    background-color: #FFFFFF;
+    color: #064E3B;
+    border-color: rgba(16, 185, 129, 0.45);
+  }
+
+  #loan.editable-active {
+    background-color: #FFFFFF;
+    border-color: #34D399;
+    color: #064E3B;
+  }
+
+  #loan.limit-warning {
+    border-color: #EF4444;
+    background-color: #FEF2F2;
+    color: #991B1B;
+  }
+
+  #monthlyPmt.limit-warning {
+    border-color: #EF4444;
+    background-color: #FEF2F2;
+    color: #991B1B;
+  }
+
+  /* Highlighted bold styling for Periodic PMT when 'Others' mode is active */
+  .pmt-others-highlight label.field-label {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #FFFFFF;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .pmt-others-highlight input {
+    font-size: 17px;
+    font-weight: 800;
+    text-align: center;
+    padding: 8px 10px;
+    background-color: #FFFFFF;
+    color: #064E3B;
+    border-color: rgba(16, 185, 129, 0.45);
+  }
+
+  /* Totals Output Fields */
+  .total-input {
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    background-color: #E6EDE7 !important;
+    color: #1E293B !important;
+  }
+
+  /* Hidden utility */
+  .hidden {
+    display: none !important;
+  }
+
+  /* Transactions Trigger Button */
+  .transactions-btn {
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 10px;
+    padding: 5px 16px;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: #FFFFFF;
+    transition: background 0.2s, transform 0.1s;
+    margin: 0 auto;
+  }
+
+  .transactions-btn:hover {
+    background: rgba(255, 255, 255, 0.22);
+  }
+
+  .transactions-btn:active {
+    transform: scale(0.97);
+  }
+
+  .transactions-btn span {
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+  }
+
+  @keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(2px); }
+  }
+
+  .bounce-icon {
+    width: 14px;
+    height: 14px;
+    margin-top: 1px;
+    animation: bounce 1.5s infinite;
+  }
+
+  /* Footer Contact Info */
+  .footer-contact {
+    border-top: 1px solid #96A89A;
+    padding-top: 6px;
+    text-align: center;
+    font-size: 11px;
+    color: #E2E8F0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .footer-name {
+    font-weight: 700;
+    color: #FFFFFF;
+    letter-spacing: 0.03em;
+  }
+
+  .footer-links {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 10.5px;
+  }
+
+  .footer-links a {
+    color: #F1F5F9;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+  }
+
+  .footer-links a:hover {
+    text-decoration: underline;
+    color: #FFFFFF;
+  }
+
+  /* Modal Overlay for Repayment Schedule */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.65);
+    backdrop-filter: blur(3px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    z-index: 50;
+  }
+
+  .modal-overlay.open {
+    display: flex;
+  }
+
+  .modal-card {
+    background: #FFFFFF;
+    color: #0F172A;
+    width: 100%;
+    max-width: 680px;
+    max-height: 86vh;
+    border-radius: 16px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+  }
+
+  .modal-header {
+    background: #7A8B7E;
+    color: #FFFFFF;
+    padding: 12px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .modal-header h3 {
+    font-size: 15px;
     font-weight: 700;
   }
 
-  .result-val {
-    font-family: monospace;
-    font-weight: 800;
-    font-size: 12.5px;
-    color: #0b2733;
-    background: #ffffff;
-    padding: 2px 8px;
-    border-radius: 4px;
-    border: 1px solid #d8e9e6;
-    min-width: 95px;
+  .close-btn {
+    background: transparent;
+    border: none;
+    color: #FFFFFF;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0 4px;
+  }
+
+  .modal-toolbar {
+    padding: 8px 14px;
+    background: #F1F5F9;
+    border-bottom: 1px solid #E2E8F0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .btn-action {
+    background: #7A8B7E;
+    color: #FFFFFF;
+    border: none;
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .btn-action.dark {
+    background: #1E293B;
+  }
+
+  .table-wrapper {
+    overflow: auto;
+    padding: 12px;
+    flex: 1;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+
+  th {
+    background: #E2E8F0;
+    color: #334155;
+    font-weight: 700;
+    padding: 7px 8px;
+    border: 1px solid #CBD5E1;
+    position: sticky;
+    top: 0;
+  }
+
+  td {
+    padding: 6px 8px;
+    border: 1px solid #E2E8F0;
+  }
+
+  tr:nth-child(even) {
+    background: #F8FAFC;
+  }
+
+  .text-center { text-align: center; }
+  .text-right { text-align: right; }
+
+  .modal-footer {
+    padding: 8px 14px;
+    background: #F8FAFC;
+    border-top: 1px solid #E2E8F0;
     text-align: right;
   }
 
-  /* የMax Loan ቀይ ቦልድ ማስጠንቀቂያ */
-  .max-loan-warning {
-    margin-top: 5px;
-    padding: 5px 8px;
-    border-radius: 6px;
-    background-color: #ffebee;
-    border: 1px solid #ef9a9a;
-    color: #d32f2f;
-    font-weight: 800;
-    font-size: 11.5px;
-    text-align: center;
-    line-height: 1.3;
-    display: none;
-  }
-
-  .status-msg {
-    margin-top: 5px;
-    padding: 5px 8px;
-    border-radius: 6px;
-    font-size: 11.5px;
-    font-weight: 700;
-    text-align: center;
-    line-height: 1.3;
-  }
-
-  .msg-positive {
-    background: #e8f5e9;
-    color: #2e9e63;
-    border: 1px solid #c8e6c9;
-  }
-
-  .msg-negative {
-    background: #ffebee;
-    color: #d9634a;
-    border: 1px solid #ffcdd2;
-  }
-
-  .msg-neutral {
-    background: #e3f2fd;
-    color: #1565c0;
-    border: 1px solid #bbdefb;
-  }
-
-  .footer-contact {
-    text-align: center;
-    margin-top: 2px;
-    font-size: 10.5px;
-    color: #7b5804;
-    font-weight: 600;
-    line-height: 1.2;
+  @media print {
+    body * { visibility: hidden; }
+    #modal, #modal * { visibility: visible; }
+    #modal { position: absolute; left: 0; top: 0; background: #fff; padding: 0; }
+    .modal-toolbar, .modal-footer, .close-btn { display: none; }
   }
 </style>
 </head>
-<body>
+<body oncontextmenu="return false;" ondragstart="return false;" onselectstart="return false;">
 
-<!-- ከቴሌግራም ውጭ ሲከፈት የሚታይ የደህንነት መልእክት -->
-<div class="security-lock" id="securityLockScreen">
-  <h2>⚠️ Access Denied</h2>
-  <p>ይህ መተግበሪያ የሚሰራው በቴሌግራም (Telegram Mini App) ውስጥ ብቻ ነው። እባክዎ በ <b>@Greatcrobot</b> በኩል ይክፈቱት።</p>
-</div>
-
-<!-- ዋናው ካልኩሌተር -->
-<div class="container" id="mainAppContainer">
-  <div class="header">
-    <h1>Loan Restructuring Calculator</h1>
+  <!-- Security Gate: Blocks direct Web Browser access outside Telegram -->
+  <div id="accessDeniedScreen">
+    <div class="lock-icon">
+      <svg width="32" height="32" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
+      </svg>
+    </div>
+    <h2>TELEGRAM ACCESS ONLY</h2>
+    <p>This application is protected and can only be opened inside the official Telegram Bot Mini App.</p>
   </div>
-  
-  <!-- የመጀመሪያው ካልኩሌተር -->
-  <div>
-    <div class="subtitle">First Calculator</div>
 
-    <div class="field-row">
-      <div class="field">
-        <label for="outstandingLoan">Remaining loan balance</label>
-        <input type="text" id="outstandingLoan" class="calc-input" value="81,925.40" inputmode="decimal">
-      </div>
-      <div class="field">
-        <label for="cashInput">Cash paid by customer</label>
-        <input type="text" id="cashInput" class="calc-input" value="7,925.40" inputmode="decimal">
-      </div>
+  <!-- Protected App Container -->
+  <div id="appContainer" class="app-container">
+    <!-- Title -->
+    <h1 class="header-title">LOAN CAPACITY CALCULATOR</h1>
+
+    <!-- Section 1: Inputs -->
+    <div class="section-label">
+      <span>INPUTS</span>
+      <span id="calcModeBadge" class="mode-badge">Loan Amount Mode</span>
     </div>
 
-    <div class="field-row" style="align-items: center;">
-      <div class="field">
-        <div class="toggle" id="maritalToggle1">
-          <button type="button" data-val="married" class="active">Married</button>
-          <button type="button" data-val="unmarried">Unmarried</button>
+    <!-- Borrower Category Radio Buttons (Employee vs Others - Default: Others) -->
+    <div class="borrower-type-bar">
+      <label class="borrower-radio">
+        <input type="radio" name="borrowerType" value="employee" id="radioEmployee">
+        Employee
+      </label>
+      <label class="borrower-radio">
+        <input type="radio" name="borrowerType" value="others" id="radioOthers" checked>
+        Others
+      </label>
+    </div>
+
+    <!-- Dynamic Layout Container -->
+    <div id="fieldsFlow" class="fields-flow">
+      
+      <!-- Salary Input (Visible only in Employee mode) -->
+      <div id="salaryGroup" class="form-group">
+        <label class="field-label" for="salary">Your Salary (Monthly)</label>
+        <input id="salary" type="number" min="0" step="any" placeholder="0.00">
+      </div>
+
+      <!-- Periodic PMT & Payment Ratio Options -->
+      <div id="pmtRow" class="grid-2">
+        <div class="form-group">
+          <label class="field-label" id="pmtLabel" for="monthlyPmt">Periodic PMT (Monthly)</label>
+          <input id="monthlyPmt" type="number" min="0" step="any" placeholder="0.00">
+        </div>
+
+        <div id="salaryOptionsGroup" class="radio-group">
+          <label class="radio-label">
+            <input type="radio" name="paymentOption" value="half" checked>
+            1/2 of salary
+          </label>
+          <label class="radio-label">
+            <input type="radio" name="paymentOption" value="third">
+            1/3 of salary
+          </label>
+          <label class="radio-label">
+            <input type="radio" name="paymentOption" value="custom">
+            custom
+          </label>
         </div>
       </div>
-      <div class="field">
-        <button type="button" class="calc-btn" id="calcBtn1">Calculate</button>
+
+      <!-- Interest Rate, No of PMT per year, and Years -->
+      <div id="termsRow" class="grid-3">
+        <div class="form-group">
+          <label class="field-label" for="rate">Interest Rate (%)</label>
+          <input id="rate" type="number" min="0" step="0.01" placeholder="0">
+        </div>
+        <div class="form-group">
+          <label class="field-label" for="pmtPerYear" title="Number of payments per year">No of PMT/yr</label>
+          <select id="pmtPerYear">
+            <option value="12" selected>12 (Monthly)</option>
+            <option value="4">4 (Quarterly)</option>
+            <option value="2">2 (Semi-Annual)</option>
+            <option value="1">1 (Annual)</option>
+            <option value="24">24 (Semi-Monthly)</option>
+            <option value="26">26 (Bi-Weekly)</option>
+            <option value="52">52 (Weekly)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="field-label" for="years">Year (Duration)</label>
+          <input id="years" type="number" min="0.1" step="0.5" placeholder="0">
+        </div>
       </div>
+
+      <!-- Extra PMT -->
+      <div id="extraRow" class="form-group">
+        <label class="field-label" for="extra">Extra PMT (Per Period)</label>
+        <input id="extra" type="number" min="0" step="any" placeholder="0">
+      </div>
+
+      <!-- Loan Capacity / Loan Amount Section -->
+      <div id="loanSection" class="form-group" style="gap: 5px;">
+        <div class="section-label">
+          <span id="loanSectionTitle">LOAN AMOUNT</span>
+          <span id="limitStatusBadge" class="mode-badge hidden">Limit Check</span>
+          <span id="totalPeriodsBadge" class="mode-badge">Total PMTs: 0</span>
+        </div>
+
+        <div class="loan-box-wrapper">
+          <input id="loan" type="text" placeholder="0.00">
+        </div>
+      </div>
+
+      <!-- Totals Summary -->
+      <div id="totalsRow" class="grid-2">
+        <div class="form-group">
+          <label class="field-label" for="total">Total Paid Amount</label>
+          <input id="total" type="text" readonly placeholder="0.00" class="total-input">
+        </div>
+        <div class="form-group">
+          <label class="field-label" for="interest">Total Interest Amount</label>
+          <input id="interest" type="text" readonly placeholder="0.00" class="total-input">
+        </div>
+      </div>
+
     </div>
 
-    <div class="results-section">
-      <div class="result-row">
-        <span>Insurance</span>
-        <span class="result-val" id="resInsurance1">0.00</span>
-      </div>
-      <div class="result-row">
-        <span>Risk/contingency</span>
-        <span class="result-val" id="resRisk1">0.00</span>
-      </div>
-      <div class="result-row">
-        <span>Financing cost</span>
-        <span class="result-val" id="resFinancingCost">0.00</span>
-      </div>
-      <div class="result-row">
-        <span>Max loan</span>
-        <span class="result-val" id="resMaxLoan">0.00</span>
-      </div>
+    <!-- Transactions Button -->
+    <div style="text-align: center;">
+      <button type="button" id="openModalBtn" class="transactions-btn">
+        <span>Transactions</span>
+        <svg class="bounce-icon" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"></path>
+        </svg>
+      </button>
     </div>
 
-    <!-- የMax Loan ማስጠንቀቂያ ሳጥን -->
-    <div id="maxLoanWarning" class="max-loan-warning"></div>
+    <!-- Footer Contact Information -->
+    <footer class="footer-contact">
+      <div class="footer-name">Tilksew yitayew</div>
+      <div class="footer-links">
+        <a href="tel:0988009541" title="Call Tilksew yitayew">
+          <span>&#9742; 0988009541</span>
+        </a>
+        <span>|</span>
+        <a href="mailto:ytilksew9@gmail.com" title="Email Tilksew yitayew">
+          <span>&#9993; ytilksew9@gmail.com</span>
+        </a>
+      </div>
+    </footer>
   </div>
 
-  <hr class="divider">
+  <!-- Transactions Modal -->
+  <div id="modal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Repayment Schedule &amp; Transactions</h3>
+        <button type="button" id="closeModalTopBtn" class="close-btn">&times;</button>
+      </div>
 
-  <!-- ሁለተኛው ካልኩሌተር -->
-  <div>
-    <div class="subtitle">Second Calculator</div>
+      <div class="modal-toolbar">
+        <div style="display:flex; gap:8px;">
+          <button type="button" id="printTableBtn" class="btn-action">Print Table</button>
+          <button type="button" id="downloadCsvBtn" class="btn-action dark">Download CSV</button>
+        </div>
+        <span id="modalSummaryText" style="font-size:11px; font-weight:600; color:#475569;"></span>
+      </div>
 
-    <div class="field-row">
-      <div class="field">
-        <label for="authorizedLoanInput">Authorized loan</label>
-        <input type="text" id="authorizedLoanInput" class="calc-input" value="76,000.00" inputmode="decimal">
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th class="text-center">No.</th>
+              <th class="text-right">Opening</th>
+              <th class="text-right">Principal</th>
+              <th class="text-right">Interest</th>
+              <th class="text-right">PMT</th>
+              <th class="text-right">Closing</th>
+            </tr>
+          </thead>
+          <tbody id="schedule"></tbody>
+        </table>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" id="closeModalBottomBtn" class="btn-action dark">Close Window</button>
       </div>
     </div>
-
-    <div class="results-section">
-      <div class="result-row">
-        <span>Insurance</span>
-        <span class="result-val" id="resInsurance2">0.00</span>
-      </div>
-      <div class="result-row">
-        <span>Emergency</span>
-        <span class="result-val" id="resEmergency">0.00</span>
-      </div>
-      <div class="result-row">
-        <span>Sum</span>
-        <span class="result-val" id="resSum">0.00</span>
-      </div>
-      <div class="result-row">
-        <span>Paid amount</span>
-        <span class="result-val" id="resPaidAmount">0.00</span>
-      </div>
-      <div class="result-row">
-        <span>Total</span>
-        <span class="result-val" id="resTotal">0.00</span>
-      </div>
-      <div class="result-row">
-        <span>Surplus or Deficit</span>
-        <span class="result-val" id="resSurplusDeficit">0.00</span>
-      </div>
-    </div>
-
-    <div id="statusMessage" class="status-msg" style="display:none;"></div>
   </div>
 
-  <div class="footer-contact">
-    ytilksew9@gmail.com | 0988 009541
-  </div>
-</div>
+  <script>
+    (function () {
+      'use strict';
 
-<script>
-  document.addEventListener('DOMContentLoaded', () => {
-    const tg = window.Telegram && window.Telegram.WebApp;
-    const mainApp = document.getElementById('mainAppContainer');
-    const lockScreen = document.getElementById('securityLockScreen');
+      // =========================================================================
+      // 1. TELEGRAM ENVIRONMENT VERIFICATION & ANTI-INSPECTION SECURITY LAYER
+      // =========================================================================
+      function verifyTelegramEnvironment() {
+        try {
+          const tg = window.Telegram && window.Telegram.WebApp;
+          // Require genuine Telegram WebApp object AND valid initData (signed by Telegram servers)
+          const hasValidInitData = tg && typeof tg.initData === 'string' && tg.initData.length > 0;
+          const hasValidUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id;
+          // Ensure it is not embedded inside an unauthorized external web iframe
+          const isTopOrTelegram = (window.self === window.top) || Boolean(window.TelegramWebviewProxy);
 
-    // 1. የቴሌግራም ደህንነት ማረጋገጫ (ከቴሌግራም ውጭ በብራውዘር ከተከፈተ ይዘጋዋል)
-    if (!tg || !tg.initData) {
-      mainApp.style.display = 'none';
-      lockScreen.style.display = 'flex';
-      return;
-    }
+          if (!tg || (!hasValidInitData && !hasValidUser) || !isTopOrTelegram) {
+            return false;
+          }
 
-    // 2. የቴሌግራም UI ማስዋቢያና Fullscreen
-    tg.ready();
-    tg.expand();
-    if (tg.setHeaderColor) {
-      tg.setHeaderColor('#1565c0');
-    }
+          // Configure Telegram Mini App UI & behavior
+          tg.ready();
+          tg.expand();
+          if (typeof tg.disableVerticalSwipes === 'function') {
+            tg.disableVerticalSwipes();
+          }
+          if (typeof tg.setHeaderColor === 'function') {
+            tg.setHeaderColor('#6B7E70');
+          }
+          if (typeof tg.setBackgroundColor === 'function') {
+            tg.setBackgroundColor('#6B7E70');
+          }
 
-    initCalculator();
-  });
-
-  function initCalculator() {
-    const outstandingLoanEl = document.getElementById('outstandingLoan');
-    const cashInputEl = document.getElementById('cashInput');
-    const calcBtn1 = document.getElementById('calcBtn1');
-    
-    const maritalBtns1 = document.querySelectorAll('#maritalToggle1 button');
-
-    const resInsurance1 = document.getElementById('resInsurance1');
-    const resRisk1 = document.getElementById('resRisk1');
-    const resFinancingCost = document.getElementById('resFinancingCost');
-    const resMaxLoan = document.getElementById('resMaxLoan');
-    const maxLoanWarning = document.getElementById('maxLoanWarning');
-
-    const authorizedLoanInput = document.getElementById('authorizedLoanInput');
-    const resInsurance2 = document.getElementById('resInsurance2');
-    const resEmergency = document.getElementById('resEmergency');
-    const resSum = document.getElementById('resSum');
-    const resPaidAmount = document.getElementById('resPaidAmount');
-    const resTotal = document.getElementById('resTotal');
-    const resSurplusDeficit = document.getElementById('resSurplusDeficit');
-    const statusMessage = document.getElementById('statusMessage');
-
-    let maritalStatus = 'married';
-
-    function parseFormattedNumber(val) {
-      if (!val) return 0;
-      const cleanStr = String(val).replace(/,/g, '');
-      return parseFloat(cleanStr) || 0;
-    }
-
-    function formatDisplayNumber(num, showParenthesesForNegative = false) {
-      let formatted = Math.abs(num).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-      if (showParenthesesForNegative && num < 0) {
-        return `(${formatted})`;
+          return true;
+        } catch (err) {
+          return false;
+        }
       }
-      return formatted;
-    }
 
-    function bindInputFormatting(inputElement) {
-      inputElement.addEventListener('focus', function() {
-        let raw = parseFormattedNumber(this.value);
-        this.value = raw === 0 ? '' : raw;
+      // Block common keyboard shortcuts for View Source, DevTools, Save, and Copy
+      document.addEventListener('keydown', function (e) {
+        const key = (e.key || '').toUpperCase();
+        if (
+          e.keyCode === 123 || // F12
+          (e.ctrlKey && e.shiftKey && (key === 'I' || key === 'J' || key === 'C')) || // Ctrl+Shift+I/J/C
+          (e.metaKey && e.altKey && (key === 'I' || key === 'J' || key === 'C')) || // Cmd+Opt+I/J/C
+          (e.ctrlKey && (key === 'U' || key === 'S' || key === 'P')) || // Ctrl+U/S/P
+          (e.metaKey && (key === 'U' || key === 'S' || key === 'P')) // Cmd+U/S/P
+        ) {
+          e.preventDefault();
+          e.stopPropagation();
+          return false;
+        }
+      }, true);
+
+      // Disable copy/cut events outside input boxes
+      document.addEventListener('copy', function (e) {
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
+        e.preventDefault();
       });
 
-      inputElement.addEventListener('blur', function() {
-        let raw = parseFormattedNumber(this.value);
-        this.value = raw.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-      });
-    }
+      // Enforce Telegram-Only Gate immediately
+      const isAuthorized = verifyTelegramEnvironment();
+      const accessDeniedEl = document.getElementById('accessDeniedScreen');
+      const appContainerEl = document.getElementById('appContainer');
 
-    bindInputFormatting(outstandingLoanEl);
-    bindInputFormatting(cashInputEl);
-    bindInputFormatting(authorizedLoanInput);
-
-    maritalBtns1.forEach(btn => {
-      btn.addEventListener('click', () => {
-        maritalBtns1.forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        maritalStatus = btn.dataset.val;
-        calculateFirst();
-        calculateSecond();
-      });
-    });
-
-    function calculateFirst() {
-      const loanVal = parseFormattedNumber(outstandingLoanEl.value);
-      const cashVal = parseFormattedNumber(cashInputEl.value);
-
-      const insRate = maritalStatus === 'married' ? 0.0175 : 0.015;
-      const riskRate = 0.01;
-
-      const totalRate = insRate + riskRate;
-      const remaining = loanVal - cashVal;
-      const maxLoan = totalRate < 1 ? remaining / (1 - totalRate) : 0;
-      
-      const insuranceAmt = maxLoan * insRate;
-      const riskAmt = maxLoan * riskRate;
-      const financingCost = insuranceAmt + riskAmt;
-
-      resInsurance1.textContent = formatDisplayNumber(insuranceAmt);
-      resRisk1.textContent = formatDisplayNumber(riskAmt);
-      resFinancingCost.textContent = formatDisplayNumber(financingCost);
-      resMaxLoan.textContent = formatDisplayNumber(maxLoan);
-
-      // የ Max loan ገደብ ማስጠንቀቂያዎች
-      if (maxLoan > 90000) {
-        resMaxLoan.style.color = '#d32f2f';
-        maxLoanWarning.textContent = 'Communicate further with the borrower and get the loan reduced';
-        maxLoanWarning.style.display = 'block';
-      } else if (maxLoan > 75000) {
-        resMaxLoan.style.color = '#d32f2f';
-        maxLoanWarning.textContent = 'WARNING! remember the loan balance is out of limit. you can Reschedul.';
-        maxLoanWarning.style.display = 'block';
-      } else {
-        resMaxLoan.style.color = '#0b2733';
-        maxLoanWarning.style.display = 'none';
+      if (!isAuthorized) {
+        // Destroy sensitive DOM nodes so inspecting elements reveals nothing
+        if (appContainerEl) appContainerEl.remove();
+        const modalEl = document.getElementById('modal');
+        if (modalEl) modalEl.remove();
+        return; // Halt all script execution
       }
-    }
 
-    function calculateSecond() {
-      const cashVal = parseFormattedNumber(cashInputEl.value);
-      const authLoanVal = parseFormattedNumber(authorizedLoanInput.value);
-      const originalLoanVal = parseFormattedNumber(outstandingLoanEl.value);
+      // Authorized inside Telegram: unlock UI and remove lock screen
+      if (accessDeniedEl) accessDeniedEl.remove();
+      appContainerEl.classList.add('authorized');
 
-      const insuranceVal = maritalStatus === 'married' ? authLoanVal * 0.0175 : authLoanVal * 0.015;
-      const emergencyVal = authLoanVal * 0.01;
-      
-      const sumVal = insuranceVal + emergencyVal;
-      const paidAmountVal = cashVal - sumVal;
-      const totalVal = authLoanVal + sumVal;
-      const diffVal = paidAmountVal + authLoanVal - originalLoanVal;
+      // =========================================================================
+      // 2. ENCAPSULATED LOAN CAPACITY CALCULATOR ENGINE (Private Scope)
+      // =========================================================================
+      let lastRows = [];
+      let customModeTarget = 'pmt'; // 'pmt' = calculate PMT from Loan, 'loan' = calculate Loan from PMT
+      let employeeManualLoan = false; // Tracks if user manually edited Loan Capacity in Employee mode
+      let rawCustomLoan = 0;
+      let rawCustomPmt = 0;
 
-      resInsurance2.textContent = formatDisplayNumber(insuranceVal);
-      resEmergency.textContent = formatDisplayNumber(emergencyVal);
-      resSum.textContent = formatDisplayNumber(sumVal);
-      resPaidAmount.textContent = formatDisplayNumber(paidAmountVal, true);
-      resPaidAmount.style.color = paidAmountVal < 0 ? '#d9634a' : '#0b2733';
-      resTotal.textContent = formatDisplayNumber(totalVal);
-
-      const absDiffFormatted = Math.abs(diffVal).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
-      if (diffVal < 0) {
-        resSurplusDeficit.textContent = formatDisplayNumber(diffVal, true);
-        resSurplusDeficit.style.color = '#d9634a';
-        statusMessage.className = 'status-msg msg-negative';
-        statusMessage.textContent = `Please add ETB ${absDiffFormatted}. The current balance is not sufficient to complete the transaction.`;
-        statusMessage.style.display = 'block';
-      } else if (diffVal > 0) {
-        resSurplusDeficit.textContent = formatDisplayNumber(diffVal, false);
-        resSurplusDeficit.style.color = '#2e9e63';
-        statusMessage.className = 'status-msg msg-positive';
-        statusMessage.textContent = `Thank you. Since you have ETB ${absDiffFormatted} remaining, please save it in your savings account.`;
-        statusMessage.style.display = 'block';
-      } else {
-        resSurplusDeficit.textContent = formatDisplayNumber(0, false);
-        resSurplusDeficit.style.color = '#0b2733';
-        statusMessage.className = 'status-msg msg-neutral';
-        statusMessage.textContent = `Great. Your credit is restructured successfully.`;
-        statusMessage.style.display = 'block';
+      // Helper: Format numbers with commas and 2 decimals
+      function formatMoney(n) {
+        if (!isFinite(n) || isNaN(n) || n === 0) return '';
+        return Number(n).toLocaleString('en-US', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        });
       }
-    }
 
-    calcBtn1.addEventListener('click', () => {
-      calculateFirst();
-      calculateSecond();
-    });
+      // Helper: Format numbers strictly with 0.00 for read-only outputs/table
+      function formatMoneyStrict(n) {
+        if (!isFinite(n) || isNaN(n)) return '0.00';
+        return Number(n).toLocaleString('en-US', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        });
+      }
 
-    authorizedLoanInput.addEventListener('input', calculateSecond);
-    outstandingLoanEl.addEventListener('input', () => {
-      calculateFirst();
-      calculateSecond();
-    });
-    cashInputEl.addEventListener('input', () => {
-      calculateFirst();
-      calculateSecond();
-    });
+      // Helper: Parse numeric string safely
+      function parseCleanNumber(val) {
+        if (typeof val === 'number') return val;
+        if (!val) return 0;
+        const cleaned = String(val).replace(/,/g, '').trim();
+        const num = parseFloat(cleaned);
+        return isNaN(num) ? 0 : num;
+      }
 
-    calculateFirst();
-    calculateSecond();
-  }
-</script>
+      // Helper: Get frequency label for UI clarity
+      function getFreqName(freq) {
+        const map = {
+          12: 'Monthly',
+          4: 'Quarterly',
+          2: 'Semi-Annual',
+          1: 'Annual',
+          24: 'Semi-Monthly',
+          26: 'Bi-Weekly',
+          52: 'Weekly'
+        };
+        return map[freq] || `${freq}x/yr`;
+      }
 
+      // Clear limit warning styles
+      function clearLimitWarnings() {
+        const limitBadge = document.getElementById('limitStatusBadge');
+        const loanInput = document.getElementById('loan');
+        const pmtInput = document.getElementById('monthlyPmt');
+        limitBadge.classList.add('hidden');
+        limitBadge.classList.remove('limit-ok', 'limit-exceeded');
+        loanInput.classList.remove('limit-warning');
+        pmtInput.classList.remove('limit-warning');
+      }
+
+      // Switch between "Employee" and "Others" UI layouts and behavior
+      function handleBorrowerTypeChange() {
+        const borrowerType = document.querySelector('input[name="borrowerType"]:checked').value;
+        const fieldsFlow = document.getElementById('fieldsFlow');
+        const salaryGroup = document.getElementById('salaryGroup');
+        const salaryOptionsGroup = document.getElementById('salaryOptionsGroup');
+        const pmtRow = document.getElementById('pmtRow');
+        const termsRow = document.getElementById('termsRow');
+        const extraRow = document.getElementById('extraRow');
+        const loanSection = document.getElementById('loanSection');
+        const loanSectionTitle = document.getElementById('loanSectionTitle');
+        const totalsRow = document.getElementById('totalsRow');
+
+        clearLimitWarnings();
+
+        if (borrowerType === 'others') {
+          salaryGroup.classList.add('hidden');
+          salaryOptionsGroup.classList.add('hidden');
+
+          pmtRow.classList.remove('grid-2');
+          pmtRow.classList.add('pmt-others-highlight');
+
+          loanSectionTitle.textContent = 'LOAN AMOUNT';
+
+          // Reorder elements: Loan Amount, Terms, Extra PMT, Totals, and Periodic PMT at bottom
+          fieldsFlow.appendChild(loanSection);
+          fieldsFlow.appendChild(termsRow);
+          fieldsFlow.appendChild(extraRow);
+          fieldsFlow.appendChild(totalsRow);
+          fieldsFlow.appendChild(pmtRow);
+
+          customModeTarget = 'pmt';
+          employeeManualLoan = false;
+          const pmtInput = document.getElementById('monthlyPmt');
+          const loanInput = document.getElementById('loan');
+          pmtInput.readOnly = false;
+          loanInput.readOnly = false;
+          loanInput.classList.add('editable-active');
+          loanInput.value = formatMoney(rawCustomLoan);
+          document.getElementById('calcModeBadge').textContent = 'Others: Solving PMT';
+
+          calculate('loan');
+        } else {
+          salaryGroup.classList.remove('hidden');
+          salaryOptionsGroup.classList.remove('hidden');
+          pmtRow.classList.add('grid-2');
+          pmtRow.classList.remove('pmt-others-highlight');
+
+          loanSectionTitle.textContent = 'LOAN CAPACITY';
+
+          // Restore original order
+          fieldsFlow.appendChild(salaryGroup);
+          fieldsFlow.appendChild(pmtRow);
+          fieldsFlow.appendChild(termsRow);
+          fieldsFlow.appendChild(extraRow);
+          fieldsFlow.appendChild(loanSection);
+          fieldsFlow.appendChild(totalsRow);
+
+          employeeManualLoan = false;
+          handleOptionChange();
+        }
+      }
+
+      // Handle Radio Selection Change (1/2, 1/3, or Custom) in Employee Mode
+      function handleOptionChange() {
+        const borrowerType = document.querySelector('input[name="borrowerType"]:checked').value;
+        if (borrowerType === 'others') return;
+
+        const option = document.querySelector('input[name="paymentOption"]:checked').value;
+        const pmtInput = document.getElementById('monthlyPmt');
+        const loanInput = document.getElementById('loan');
+        const badge = document.getElementById('calcModeBadge');
+
+        loanInput.readOnly = false;
+        loanInput.classList.add('editable-active');
+        employeeManualLoan = false;
+        clearLimitWarnings();
+
+        if (option === 'half' || option === 'third') {
+          pmtInput.readOnly = true;
+          badge.textContent = option === 'half' ? 'Max Capacity (1/2 Salary)' : 'Max Capacity (1/3 Salary)';
+          calculate('salaryOption');
+        } else {
+          pmtInput.readOnly = false;
+          if (customModeTarget === 'pmt') {
+            badge.textContent = 'Custom: Solving PMT';
+            loanInput.value = formatMoney(rawCustomLoan);
+            calculate('loan');
+          } else {
+            badge.textContent = 'Custom: Solving Loan';
+            pmtInput.value = rawCustomPmt > 0 ? rawCustomPmt : '';
+            calculate('pmt');
+          }
+        }
+      }
+
+      // When user clicks on Loan input, show raw number for easy typing
+      function handleLoanFocus() {
+        const loanInput = document.getElementById('loan');
+        const currentVal = parseCleanNumber(loanInput.value);
+        loanInput.value = currentVal > 0 ? currentVal : '';
+      }
+
+      // Format Loan input nicely when user leaves the field
+      function handleLoanBlur() {
+        const loanInput = document.getElementById('loan');
+        const currentVal = parseCleanNumber(loanInput.value);
+        rawCustomLoan = currentVal;
+        loanInput.value = formatMoney(currentVal);
+      }
+
+      // Triggered whenever any input changes
+      function onInputTrigger(source) {
+        const borrowerType = document.querySelector('input[name="borrowerType"]:checked').value;
+        const option = document.querySelector('input[name="paymentOption"]:checked').value;
+        const prefix = borrowerType === 'others' ? 'Others' : 'Custom';
+
+        if (borrowerType === 'employee' && (option === 'half' || option === 'third')) {
+          if (source === 'loan') {
+            employeeManualLoan = true;
+            rawCustomLoan = parseCleanNumber(document.getElementById('loan').value);
+            document.getElementById('calcModeBadge').textContent = 'Desired Loan -> PMT';
+          } else if (source === 'salary' || source === 'salaryOption') {
+            employeeManualLoan = false;
+            document.getElementById('calcModeBadge').textContent =
+              option === 'half' ? 'Max Capacity (1/2 Salary)' : 'Max Capacity (1/3 Salary)';
+          }
+        } else if (borrowerType === 'others' || option === 'custom') {
+          if (source === 'loan') {
+            customModeTarget = 'pmt';
+            rawCustomLoan = parseCleanNumber(document.getElementById('loan').value);
+            document.getElementById('calcModeBadge').textContent = `${prefix}: Solving PMT`;
+          } else if (source === 'pmt') {
+            customModeTarget = 'loan';
+            rawCustomPmt = parseCleanNumber(document.getElementById('monthlyPmt').value);
+            document.getElementById('calcModeBadge').textContent = `${prefix}: Solving Loan`;
+          }
+        }
+
+        calculate(source);
+      }
+
+      // Core Financial Calculation Engine
+      function calculate(source) {
+        source = source || 'init';
+        const borrowerType = document.querySelector('input[name="borrowerType"]:checked').value;
+        const salary = Math.max(0, parseCleanNumber(document.getElementById('salary').value));
+        const option = document.querySelector('input[name="paymentOption"]:checked').value;
+        const annualRate = Math.max(0, parseCleanNumber(document.getElementById('rate').value));
+        const pmtPerYear = Math.max(1, parseInt(document.getElementById('pmtPerYear').value, 10) || 12);
+        const years = Math.max(0, parseCleanNumber(document.getElementById('years').value));
+        const extra = Math.max(0, parseCleanNumber(document.getElementById('extra').value));
+
+        const pmtInput = document.getElementById('monthlyPmt');
+        const loanInput = document.getElementById('loan');
+        const limitBadge = document.getElementById('limitStatusBadge');
+
+        document.getElementById('pmtLabel').textContent = `Periodic PMT (${getFreqName(pmtPerYear)})`;
+
+        const totalPeriods = Math.max(0, Math.round(years * pmtPerYear));
+        document.getElementById('totalPeriodsBadge').textContent = `Total PMTs: ${totalPeriods}`;
+
+        const periodicRate = (annualRate / 100) / pmtPerYear;
+
+        let pmt = 0;
+        let loan = 0;
+
+        if (borrowerType === 'employee' && (option === 'half' || option === 'third')) {
+          const monthlyAllowance = option === 'half' ? (salary / 2) : (salary / 3);
+          const maxAllowedPmt = monthlyAllowance * (12 / pmtPerYear);
+
+          if (!employeeManualLoan) {
+            clearLimitWarnings();
+            pmt = maxAllowedPmt;
+            pmtInput.value = pmt > 0 ? pmt.toFixed(2) : '';
+
+            if (pmt > 0 && totalPeriods > 0) {
+              loan = periodicRate === 0
+                ? pmt * totalPeriods
+                : pmt * (1 - Math.pow(1 + periodicRate, -totalPeriods)) / periodicRate;
+            }
+            rawCustomLoan = loan;
+            if (document.activeElement !== loanInput) {
+              loanInput.value = formatMoney(loan);
+            }
+          } else {
+            loan = Math.max(0, rawCustomLoan);
+            if (loan > 0 && totalPeriods > 0) {
+              pmt = periodicRate === 0
+                ? loan / totalPeriods
+                : (loan * periodicRate) / (1 - Math.pow(1 + periodicRate, -totalPeriods));
+            } else {
+              pmt = 0;
+            }
+            pmtInput.value = pmt > 0 ? pmt.toFixed(2) : '';
+
+            if (source !== 'loan' && document.activeElement !== loanInput) {
+              loanInput.value = formatMoney(loan);
+            }
+
+            if (salary > 0 && loan > 0 && totalPeriods > 0) {
+              limitBadge.classList.remove('hidden', 'limit-ok', 'limit-exceeded');
+              if (pmt > maxAllowedPmt + 0.01) {
+                limitBadge.textContent = `Exceeds Limit (Max: ${formatMoneyStrict(maxAllowedPmt)})`;
+                limitBadge.classList.add('limit-exceeded');
+                loanInput.classList.add('limit-warning');
+                pmtInput.classList.add('limit-warning');
+              } else {
+                limitBadge.textContent = `Within Limit (Max: ${formatMoneyStrict(maxAllowedPmt)})`;
+                limitBadge.classList.add('limit-ok');
+                loanInput.classList.remove('limit-warning');
+                pmtInput.classList.remove('limit-warning');
+              }
+            } else {
+              clearLimitWarnings();
+            }
+          }
+        } else {
+          clearLimitWarnings();
+          if (customModeTarget === 'pmt') {
+            loan = Math.max(0, rawCustomLoan);
+            if (loan > 0 && totalPeriods > 0) {
+              pmt = periodicRate === 0
+                ? loan / totalPeriods
+                : (loan * periodicRate) / (1 - Math.pow(1 + periodicRate, -totalPeriods));
+            } else {
+              pmt = 0;
+            }
+            rawCustomPmt = pmt;
+            pmtInput.value = pmt > 0 ? pmt.toFixed(2) : '';
+            if (source !== 'loan' && document.activeElement !== loanInput) {
+              loanInput.value = formatMoney(loan);
+            }
+          } else {
+            pmt = Math.max(0, parseCleanNumber(pmtInput.value));
+            rawCustomPmt = pmt;
+            if (pmt > 0 && totalPeriods > 0) {
+              loan = periodicRate === 0
+                ? pmt * totalPeriods
+                : pmt * (1 - Math.pow(1 + periodicRate, -totalPeriods)) / periodicRate;
+            } else {
+              loan = 0;
+            }
+            rawCustomLoan = loan;
+            loanInput.value = formatMoney(loan);
+          }
+        }
+
+        buildSchedule(loan, pmt + extra, periodicRate, totalPeriods, pmtPerYear);
+      }
+
+      // Generate Amortization Table & Totals
+      function buildSchedule(balance, effectivePmt, r, totalPeriods, pmtPerYear) {
+        const tbody = document.getElementById('schedule');
+        tbody.innerHTML = '';
+        lastRows = [];
+
+        let totalInterest = 0;
+        let totalPayment = 0;
+        let actualPeriodsCount = 0;
+
+        for (let i = 1; i <= totalPeriods && balance > 0.005; i++) {
+          const opening = balance;
+          const interest = opening * r;
+          let principal = effectivePmt - interest;
+
+          if (principal < 0) principal = 0;
+          if (principal > opening) principal = opening;
+
+          const actualPayment = principal + interest;
+          balance = Math.max(0, opening - principal);
+
+          totalInterest += interest;
+          totalPayment += actualPayment;
+          actualPeriodsCount = i;
+
+          const row = [i, opening, principal, interest, actualPayment, balance];
+          lastRows.push(row);
+
+          const tr = document.createElement('tr');
+          row.forEach((val, idx) => {
+            const td = document.createElement('td');
+            td.className = idx === 0 ? 'text-center' : 'text-right';
+            td.textContent = idx === 0 ? val : formatMoneyStrict(val);
+            tr.appendChild(td);
+          });
+          tbody.appendChild(tr);
+        }
+
+        document.getElementById('interest').value = totalInterest > 0 ? formatMoneyStrict(totalInterest) : '';
+        document.getElementById('total').value = totalPayment > 0 ? formatMoneyStrict(totalPayment) : '';
+        document.getElementById('modalSummaryText').textContent =
+          `${actualPeriodsCount} Payments (${getFreqName(pmtPerYear)}) | Total: ${formatMoneyStrict(totalPayment)}`;
+      }
+
+      // Modal Controls
+      function openModal() {
+        document.getElementById('modal').classList.add('open');
+        if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.BackButton) {
+          window.Telegram.WebApp.BackButton.show();
+        }
+      }
+
+      function closeModal() {
+        document.getElementById('modal').classList.remove('open');
+        if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.BackButton) {
+          window.Telegram.WebApp.BackButton.hide();
+        }
+      }
+
+      // Offline CSV Export
+      function downloadCSV() {
+        let csv = 'Payment No.,Opening Balance,Principal,Interest,Periodic PMT,Closing Balance\n';
+        lastRows.forEach(r => {
+          csv += r[0] + ',' + r.slice(1).map(x => Number(x).toFixed(2)).join(',') + '\n';
+        });
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'Loan_Repayment_Schedule.csv';
+        a.click();
+        URL.revokeObjectURL(a.href);
+      }
+
+      // Bind Event Listeners cleanly inside IIFE (No global window functions exposed)
+      document.querySelectorAll('input[name="borrowerType"]').forEach(el => {
+        el.addEventListener('change', handleBorrowerTypeChange);
+      });
+
+      document.querySelectorAll('input[name="paymentOption"]').forEach(el => {
+        el.addEventListener('change', handleOptionChange);
+      });
+
+      document.getElementById('salary').addEventListener('input', () => onInputTrigger('salary'));
+      document.getElementById('monthlyPmt').addEventListener('input', () => onInputTrigger('pmt'));
+      document.getElementById('rate').addEventListener('input', () => onInputTrigger('rate'));
+      document.getElementById('pmtPerYear').addEventListener('change', () => onInputTrigger('pmtPerYear'));
+      document.getElementById('years').addEventListener('input', () => onInputTrigger('years'));
+      document.getElementById('extra').addEventListener('input', () => onInputTrigger('extra'));
+
+      const loanInput = document.getElementById('loan');
+      loanInput.addEventListener('input', () => onInputTrigger('loan'));
+      loanInput.addEventListener('focus', handleLoanFocus);
+      loanInput.addEventListener('blur', handleLoanBlur);
+
+      document.getElementById('openModalBtn').addEventListener('click', openModal);
+      document.getElementById('closeModalTopBtn').addEventListener('click', closeModal);
+      document.getElementById('closeModalBottomBtn').addEventListener('click', closeModal);
+      document.getElementById('printTableBtn').addEventListener('click', () => window.print());
+      document.getElementById('downloadCsvBtn').addEventListener('click', downloadCSV);
+
+      document.getElementById('modal').addEventListener('click', function (event) {
+        if (event.target === this) closeModal();
+      });
+
+      // Handle Telegram native BackButton for closing the schedule modal
+      if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.BackButton) {
+        window.Telegram.WebApp.BackButton.onClick(closeModal);
+      }
+
+      // Initialize calculator on load
+      handleBorrowerTypeChange();
+    })();
+  </script>
 </body>
 </html>
